@@ -1,0 +1,42 @@
+{
+  "channels": [
+    {"name": "ch1", "apm": "roll", "type": "axis", "device": 0, "axis": 0, "deadzone": 0.05},
+    {"name": "ch2", "apm": "pitch", "type": "axis", "device": 0, "axis": 1, "invert": true, "deadzone": 0.05},
+    {"name": "ch3", "apm": "throttle", "type": "axis", "device": 1, "axis": 0, "deadzone": 0.02},
+    {"name": "ch4", "apm": "yaw", "type": "axis", "device": 0, "axis": 2, "deadzone": 0.05},
+    {
+      "name": "ch5",
+      "apm": "mode",
+      "type": "mode3",
+      "device": 1,
+      "default_us": 1500,
+      "positions": [
+        {"button": 33, "us": 1000, "label": "M1 STABILIZE"},
+        {"button": 34, "us": 1500, "label": "M2 FBWA"},
+        {"button": 35, "us": 2000, "label": "S1 RTL"}
+      ]
+    },
+    {"name": "ch6", "apm": "aux1", "type": "catalog", "rc_channel": 6, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch7", "apm": "rtl", "type": "catalog", "rc_channel": 7, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch8", "apm": "arm", "type": "catalog", "rc_channel": 8, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch9", "apm": "aux2", "type": "catalog", "rc_channel": 9, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch10", "apm": "aux3", "type": "catalog", "rc_channel": 10, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch11", "apm": "aux4", "type": "catalog", "rc_channel": 11, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch12", "apm": "aux5", "type": "catalog", "rc_channel": 12, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch13", "apm": "aux6", "type": "catalog", "rc_channel": 13, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch14", "apm": "aux7", "type": "catalog", "rc_channel": 14, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch15", "apm": "aux8", "type": "catalog", "rc_channel": 15, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch16", "apm": "aux9", "type": "catalog", "rc_channel": 16, "released_us": 1000, "pressed_us": 2000}
+  ],
+  "failsafe_us": [1500, 1500, 1000, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
+  "volume": 0.75,
+  "button_catalog": "x56_buttons.json",
+  "apm_params": {
+    "FLTMODE_CH": 5,
+    "FLTMODE1": "STABILIZE @ PWM 1000",
+    "FLTMODE2": "FBWA @ PWM 1500",
+    "FLTMODE3": "RTL @ PWM 2000",
+    "RC7_OPTION": "4 (RTL momentary)",
+    "RC8_OPTION": "41 (arm/disarm switch)"
+  }
+}
