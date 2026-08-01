@@ -1,0 +1,17 @@
+[Unit]
+Description=RC Audio RX (Baofeng audio to ArduPilot MAVLink override)
+After=network.target sound.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/opt/rc-audio-rx
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/rc-audio-rx/venv/bin/python3 /opt/rc-audio-rx/rc_rx_ardupilot.py --config /opt/rc-audio-rx/config.json
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

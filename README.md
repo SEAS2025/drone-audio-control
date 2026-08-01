@@ -65,29 +65,29 @@ ArduPilot params (see `mapping.json` `apm_params`):
 
 ## Aircraft Raspberry Pi
 
-Copy this folder to the Pi, then:
+See **[pi/README.md](pi/README.md)** for the full Pi 2 install guide (systemd service, config file, deploy bundle).
 
-```bash
-sudo apt install -y python3-pip python3-numpy portaudio19-dev
-pip3 install -r requirements-pi.txt
+Quick deploy from Windows:
 
-# List USB sound cards
-python3 rc_rx_ardupilot.py --list
-
-# Bench decode a WAV from the ground PC
-python3 rc_rx_ardupilot.py --decode-wav test_frame.wav
-
-# Live: audio in + MAVLink to ArduPilot
-python3 rc_rx_ardupilot.py \
-  --input-device 1 \
-  --mavlink /dev/ttyUSB0 \
-  --baud 57600 \
-  --monitor
+```powershell
+cd pi
+.\bundle.ps1
+scp ..\rc-audio-pi-bundle.zip pi@<pi-ip>:~
 ```
 
-UDP SITL example:
+On the Pi:
 
 ```bash
+unzip rc-audio-pi-bundle.zip && cd pi && sudo bash install.sh
+sudo nano /opt/rc-audio-rx/config.json   # set input_device + mavlink port
+sudo systemctl enable rc-audio-rx && sudo systemctl start rc-audio-rx
+```
+
+Manual run (no install):
+
+```bash
+python3 rc_rx_ardupilot.py --list
+python3 rc_rx_ardupilot.py --config pi/config.example.json --monitor
 python3 rc_rx_ardupilot.py --mavlink udp:127.0.0.1:14550 --monitor
 ```
 
@@ -137,6 +137,7 @@ Use a **3.3 V USB-TTL** adapter; many flight controllers are 3.3 V logic.
 | `protocol.py` | Shared encode/decode |
 | `rc_tx.py` | Ground transmitter |
 | `rc_rx_ardupilot.py` | Pi receiver + MAVLink |
+| `pi/` | Pi 2 install script, systemd unit, config, deploy bundle |
 | `x56_buttons.json` | Full X-56 button catalog (53 buttons) |
 | `mapping.json` | 16-channel APM layout |
 | `rc_audio.py` | Legacy PPM experiment (optional) |

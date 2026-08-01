@@ -33,7 +33,14 @@ def load_button_catalog(path: Path = BUTTONS_PATH) -> list[dict]:
 
 
 def catalog_for_channel(catalog: list[dict], rc_channel: int) -> list[dict]:
-    return [b for b in catalog if int(b.get("rc_channel", 0)) == rc_channel]
+    out: list[dict] = []
+    for b in catalog:
+        rc = b.get("rc_channel")
+        if rc is None:
+            continue
+        if int(rc) == rc_channel:
+            out.append(b)
+    return out
 
 
 def _joy_ok(joys: list, device: int) -> bool:
@@ -144,26 +151,51 @@ def read_channel(joys: list, ch: dict, catalog: list[dict]) -> int:
     return PWM_CENTER
 
 
-def read_channels(joys: list, cfg: dict, armed: bool, catalog: list[dict] | None = None) -> list[int]:
+def read_channels(
+    joys: list,
+    cfg: dict,
+    armed: bool,
+    catalog: list[dict] | None = None,
+    link_mode: str = "apm",
+) -> list[int]:
+    """link_mode: 'regular' = sticks only + release Pi override (ch16 low); 'apm' = full mapping."""
     if catalog is None:
         catalog = load_button_catalog()
     failsafe = cfg.get("failsafe_us", [PWM_CENTER] * NUM_CHANNELS)
     channels = cfg.get("channels", [])
+    override_ch = int(cfg.get("override_channel", 16))
+    override_on = int(cfg.get("override_on_us", PWM_MAX))
+    override_off = int(cfg.get("override_off_us", PWM_MIN))
+
     if not armed:
         out = list(failsafe[:NUM_CHANNELS])
         while len(out) < NUM_CHANNELS:
             out.append(PWM_CENTER)
+        if override_ch <= len(out):
+            out[override_ch - 1] = override_off
         return out[:NUM_CHANNELS]
 
     out: list[int] = []
     for i, ch in enumerate(channels[:NUM_CHANNELS]):
         ch_num = i + 1
         merged = dict(ch)
+        if link_mode == "regular":
+            if merged.get("type") == "axis":
+                out.append(read_channel(joys, merged, catalog))
+            elif ch_num == override_ch:
+                out.append(override_off)
+            else:
+                out.append(int(failsafe[min(i, len(failsafe) - 1)]))
+            continue
         if merged.get("type") == "catalog" and "rc_channel" not in merged:
             merged["rc_channel"] = ch_num
         out.append(read_channel(joys, merged, catalog))
     while len(out) < NUM_CHANNELS:
         out.append(PWM_CENTER)
+    if link_mode == "apm" and override_ch <= len(out):
+        out[override_ch - 1] = override_on
+    elif override_ch <= len(out):
+        out[override_ch - 1] = override_off
     return out[:NUM_CHANNELS]
 
 
@@ -175,12 +207,27 @@ def channel_label(ch: dict) -> str:
     return name
 
 
-def pressed_button_labels(joys: list, catalog: list[dict] | None = None) -> list[str]:
+def pressed_button_labels(
+    joys: list,
+    catalog: list[dict] | None = None,
+    exclude: list[tuple[int, int]] | None = None,
+) -> list[str]:
     """Return labels of all currently pressed catalog buttons."""
     if catalog is None:
         catalog = load_button_catalog()
+    skip = set(exclude or [])
     active: list[str] = []
     for btn in catalog:
-        if _button_pressed(joys, int(btn["device"]), int(btn["button"])):
-            active.append(str(btn.get("label", "?")))
+        dev, butt = int(btn["device"]), int(btn["button"])
+        if (dev, butt) in skip:
+            continue
+        if _button_pressed(joys, dev, butt):
+            apm = btn.get("apm", "")
+            label = str(btn.get("label", "?"))
+            active.append(f"{label}:{apm}" if apm else label)
     return active
+
+
+def mode_switch_pressed(joys: list, cfg: dict) -> bool:
+    sw = cfg.get("control_mode_switch", {})
+    return _button_pressed(joys, int(sw.get("device", 0)), int(sw.get("button", 10)))

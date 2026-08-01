@@ -2,7 +2,7 @@
   "channels": [
     {"name": "ch1", "apm": "roll", "type": "axis", "device": 0, "axis": 0, "deadzone": 0.05},
     {"name": "ch2", "apm": "pitch", "type": "axis", "device": 0, "axis": 1, "invert": true, "deadzone": 0.05},
-    {"name": "ch3", "apm": "throttle", "type": "axis", "device": 1, "axis": 0, "deadzone": 0.02},
+    {"name": "ch3", "apm": "throttle", "type": "axis", "device": 1, "axis": 0, "invert": true, "deadzone": 0.02},
     {"name": "ch4", "apm": "yaw", "type": "axis", "device": 0, "axis": 2, "deadzone": 0.05},
     {
       "name": "ch5",
@@ -11,32 +11,70 @@
       "device": 1,
       "default_us": 1500,
       "positions": [
-        {"button": 33, "us": 1000, "label": "M1 STABILIZE"},
-        {"button": 34, "us": 1500, "label": "M2 FBWA"},
-        {"button": 35, "us": 2000, "label": "S1 RTL"}
+        {"button": 33, "us": 1000, "label": "STABILIZE"},
+        {"button": 34, "us": 1500, "label": "FBWA"},
+        {"button": 35, "us": 2000, "label": "RTL"}
       ]
     },
-    {"name": "ch6", "apm": "aux1", "type": "catalog", "rc_channel": 6, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch7", "apm": "rtl", "type": "catalog", "rc_channel": 7, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch8", "apm": "arm", "type": "catalog", "rc_channel": 8, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch9", "apm": "aux2", "type": "catalog", "rc_channel": 9, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch10", "apm": "aux3", "type": "catalog", "rc_channel": 10, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch11", "apm": "aux4", "type": "catalog", "rc_channel": 11, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch12", "apm": "aux5", "type": "catalog", "rc_channel": 12, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch13", "apm": "aux6", "type": "catalog", "rc_channel": 13, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch14", "apm": "aux7", "type": "catalog", "rc_channel": 14, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch15", "apm": "aux8", "type": "catalog", "rc_channel": 15, "released_us": 1000, "pressed_us": 2000},
-    {"name": "ch16", "apm": "aux9", "type": "catalog", "rc_channel": 16, "released_us": 1000, "pressed_us": 2000}
+    {"name": "ch6", "apm": "Arm RC6=41", "type": "catalog", "rc_channel": 6, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch7", "apm": "RTL RC7=4", "type": "catalog", "rc_channel": 7, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch8", "apm": "AUTO RC8=16", "type": "catalog", "rc_channel": 8, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch9", "apm": "Land RC9=153", "type": "catalog", "rc_channel": 9, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch10", "apm": "Kill RC10=31", "type": "catalog", "rc_channel": 10, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch11", "apm": "Takeoff RC11=154", "type": "catalog", "rc_channel": 11, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch12", "apm": "AirMode RC12=91", "type": "catalog", "rc_channel": 12, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch13", "apm": "Cam RC13=9", "type": "catalog", "rc_channel": 13, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch14", "apm": "Trim RC14=5", "type": "catalog", "rc_channel": 14, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch15", "apm": "Relay RC15=28", "type": "catalog", "rc_channel": 15, "released_us": 1000, "pressed_us": 2000},
+    {"name": "ch16", "apm": "override en", "type": "catalog", "rc_channel": 16, "released_us": 1000, "pressed_us": 2000}
   ],
   "failsafe_us": [1500, 1500, 1000, 1500, 1500, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000],
+  "override_channel": 16,
+  "override_on_us": 2000,
+  "override_off_us": 1000,
+  "control_mode_switch": {
+    "device": 0,
+    "button": 10,
+    "label": "Mode (stick base)",
+    "keyboard": "M"
+  },
   "volume": 0.75,
   "button_catalog": "x56_buttons.json",
   "apm_params": {
     "FLTMODE_CH": 5,
-    "FLTMODE1": "STABILIZE @ PWM 1000",
-    "FLTMODE2": "FBWA @ PWM 1500",
-    "FLTMODE3": "RTL @ PWM 2000",
-    "RC7_OPTION": "4 (RTL momentary)",
-    "RC8_OPTION": "41 (arm/disarm switch)"
+    "FLTMODE1": "STABILIZE @ PWM 1000 (M1 knob)",
+    "FLTMODE2": "FBWA @ PWM 1500 (M2 knob)",
+    "FLTMODE3": "RTL @ PWM 2000 (S1 knob)",
+    "RC6_OPTION": 41,
+    "RC7_OPTION": 4,
+    "RC8_OPTION": 16,
+    "RC9_OPTION": 153,
+    "RC10_OPTION": 31,
+    "RC11_OPTION": 154,
+    "RC12_OPTION": 91,
+    "RC13_OPTION": 9,
+    "RC14_OPTION": 5,
+    "RC15_OPTION": 28,
+    "RC16_OPTION": "210 Flip / 21 Parachute / 65 Reboot / 300 Script",
+    "override_channel": 16,
+    "override_note": "ch16=2000 enables Pi MAVLink override (APM mode); ch16=1000 releases to regular RC receiver",
+    "FLAP_IN_CHANNEL": 12,
+    "notes": "Copter: swap Takeoff(154) for Loiter if needed. Plane: set FLAP_IN_CHANNEL=12 for flap knob."
+  },
+  "button_quick_ref": {
+    "Trigger": "RTL",
+    "Pinky": "Arm/Disarm",
+    "A": "AUTO",
+    "B": "Land",
+    "C": "Motor E-Stop",
+    "D": "Takeoff",
+    "Hat Up": "AirMode",
+    "Hat Right": "Camera",
+    "Hat Down": "Save Trim",
+    "Hat Left": "Relay",
+    "M1/M2/S1": "STABILIZE / FBWA / RTL",
+    "Flaps knob": "Flaps (ch12)",
+    "H3 Left": "Arm",
+    "H3 Up": "RTL"
   }
 }

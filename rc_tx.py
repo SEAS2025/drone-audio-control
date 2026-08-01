@@ -25,7 +25,13 @@ try:
 except ImportError as exc:
     raise SystemExit("Install sounddevice: pip install sounddevice") from exc
 
-from controls import channel_label, load_button_catalog, pressed_button_labels, read_channels
+from controls import (
+    channel_label,
+    load_button_catalog,
+    mode_switch_pressed,
+    pressed_button_labels,
+    read_channels,
+)
 from protocol import NUM_CHANNELS, SAMPLE_RATE, encode_frame, FRAME_MS
 from rc_gui import ControlPanel
 
@@ -35,7 +41,7 @@ DEFAULT_MAP = {
     "channels": [
         {"name": "ch1", "apm": "roll", "type": "axis", "device": 0, "axis": 0, "deadzone": 0.05},
         {"name": "ch2", "apm": "pitch", "type": "axis", "device": 0, "axis": 1, "invert": True, "deadzone": 0.05},
-        {"name": "ch3", "apm": "throttle", "type": "axis", "device": 1, "axis": 0, "deadzone": 0.02},
+        {"name": "ch3", "apm": "throttle", "type": "axis", "device": 1, "axis": 0, "invert": True, "deadzone": 0.02},
         {"name": "ch4", "apm": "yaw", "type": "axis", "device": 0, "axis": 2, "deadzone": 0.05},
         {
             "name": "ch5",
@@ -97,6 +103,11 @@ def list_devices() -> None:
     print(sd.query_devices())
 
 
+def mode_switch_exclude(cfg: dict) -> list[tuple[int, int]]:
+    sw = cfg.get("control_mode_switch", {})
+    return [(int(sw.get("device", 0)), int(sw.get("button", 10)))]
+
+
 def monitor(cfg: dict) -> None:
     joys = open_joysticks()
     if not joys:
@@ -105,14 +116,24 @@ def monitor(cfg: dict) -> None:
     names = channel_names(cfg)
     gui = ControlPanel(names)
     armed = True
-    gui.set_state(armed=armed, channels_us=cfg["failsafe_us"], status="Monitor mode (no audio TX)")
+    link_mode = "regular"
+    mode_btn_prev = False
+    exclude = mode_switch_exclude(cfg)
+    gui.set_state(armed=armed, channels_us=cfg["failsafe_us"], link_mode=link_mode, status="Monitor mode")
     try:
         while True:
             pygame.event.pump()
-            ch = read_channels(joys, cfg, armed=armed, catalog=catalog)
-            active = pressed_button_labels(joys, catalog)
-            gui.set_state(armed=armed, channels_us=ch, active_buttons=active)
-            quit_req, toggle_arm = gui.poll()
+            if mode_switch_pressed(joys, cfg) and not mode_btn_prev:
+                link_mode = "apm" if link_mode == "regular" else "regular"
+                print(f"[{link_mode.upper()}]")
+            mode_btn_prev = mode_switch_pressed(joys, cfg)
+            ch = read_channels(joys, cfg, armed=armed, catalog=catalog, link_mode=link_mode)
+            active = pressed_button_labels(joys, catalog, exclude=exclude)
+            gui.set_state(armed=armed, channels_us=ch, link_mode=link_mode, active_buttons=active)
+            quit_req, toggle_arm, toggle_mode = gui.poll()
+            if toggle_mode:
+                link_mode = "apm" if link_mode == "regular" else "regular"
+                print(f"[{link_mode.upper()}]")
             if toggle_arm:
                 armed = not armed
             if quit_req:
@@ -149,29 +170,31 @@ def stream(cfg: dict, device: int | None, wav_out: Path | None, wav_frames: int)
         pygame.quit()
         return
 
-    print("\nControls: SPACE=arm/disarm TX  ESC=quit")
+    print("\nControls: SPACE=arm TX  M or Mode btn=Regular/APM  ESC=quit")
     print("Route PC headphone -> Baofeng APRS mic. Use VOX or manual PTT.\n")
 
     names = channel_names(cfg)
     gui = ControlPanel(names)
+    link_mode = "regular"
+    mode_btn_prev = False
+    exclude = mode_switch_exclude(cfg)
     dev_label = "default"
     if device is not None:
         try:
             dev_label = str(sd.query_devices(device)["name"])
         except Exception:
             dev_label = f"device {device}"
-    gui.set_state(armed=False, channels_us=cfg["failsafe_us"], audio_device=dev_label)
+    gui.set_state(armed=False, channels_us=cfg["failsafe_us"], link_mode=link_mode, audio_device=dev_label)
 
-    block = int(SAMPLE_RATE * FRAME_MS / 1000.0)
+    block = min(512, int(SAMPLE_RATE * FRAME_MS / 1000.0))
+    latest_ch = list(cfg["failsafe_us"])
 
     def callback(outdata, frames, _time, _status):  # noqa: ARG001
-        nonlocal frame, frame_idx, armed
-        pygame.event.pump()
+        nonlocal frame, frame_idx, latest_ch
         pos = 0
         while pos < frames:
             if frame_idx >= len(frame):
-                ch = read_channels(joys, cfg, armed=armed, catalog=catalog)
-                frame = encode_frame(ch, volume)
+                frame = encode_frame(latest_ch, volume)
                 frame_idx = 0
             take = min(len(frame) - frame_idx, frames - pos)
             outdata[pos : pos + take, 0] = frame[frame_idx : frame_idx + take]
@@ -188,13 +211,22 @@ def stream(cfg: dict, device: int | None, wav_out: Path | None, wav_frames: int)
     ):
         while True:
             pygame.event.pump()
-            ch = read_channels(joys, cfg, armed=armed, catalog=catalog)
-            active = pressed_button_labels(joys, catalog)
-            gui.set_state(armed=armed, channels_us=ch, active_buttons=active)
-            quit_req, toggle_arm = gui.poll()
+            if mode_switch_pressed(joys, cfg) and not mode_btn_prev:
+                link_mode = "apm" if link_mode == "regular" else "regular"
+                print(f"[LINK: {link_mode.upper()}]")
+            mode_btn_prev = mode_switch_pressed(joys, cfg)
+            latest_ch = read_channels(joys, cfg, armed=armed, catalog=catalog, link_mode=link_mode)
+            active = pressed_button_labels(joys, catalog, exclude=exclude)
+            gui.set_state(armed=armed, channels_us=latest_ch, link_mode=link_mode, active_buttons=active)
+            quit_req, toggle_arm, toggle_mode = gui.poll()
+            if toggle_mode:
+                link_mode = "apm" if link_mode == "regular" else "regular"
+                print(f"[LINK: {link_mode.upper()}]")
             if toggle_arm:
                 armed = not armed
                 print(f"[{'ARMED' if armed else 'DISARMED'}]")
+                if not armed:
+                    latest_ch = list(cfg["failsafe_us"])
             if quit_req:
                 break
 

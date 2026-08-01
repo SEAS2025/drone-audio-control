@@ -16,6 +16,8 @@ BAR_FAILSAFE = (255, 180, 72)
 CENTER_LINE = (90, 100, 115)
 ARMED = (72, 200, 120)
 DISARMED = (220, 90, 90)
+APM = (100, 200, 255)
+REGULAR = (255, 190, 80)
 BTN_ON = (100, 220, 140)
 
 
@@ -40,6 +42,7 @@ class ControlPanel:
         while len(self.channel_names) < NUM_CHANNELS:
             self.channel_names.append(f"ch{len(self.channel_names) + 1}")
         self.armed = False
+        self.link_mode = "regular"
         self.channels_us: list[int] = [PWM_CENTER] * NUM_CHANNELS
         self.active_buttons: list[str] = []
         self.status = ""
@@ -50,11 +53,13 @@ class ControlPanel:
         *,
         armed: bool,
         channels_us: list[int],
+        link_mode: str = "regular",
         active_buttons: list[str] | None = None,
         status: str = "",
         audio_device: str = "",
     ) -> None:
         self.armed = armed
+        self.link_mode = link_mode
         self.channels_us = list(channels_us[:NUM_CHANNELS])
         while len(self.channels_us) < NUM_CHANNELS:
             self.channels_us.append(PWM_CENTER)
@@ -93,12 +98,21 @@ class ControlPanel:
         title = self.font_lg.render("RC Audio TX", True, TEXT)
         self.screen.blit(title, (16, 12))
 
+        mode_text = "APM CONTROL" if self.link_mode == "apm" else "REGULAR RC"
+        mode_color = APM if self.link_mode == "apm" else REGULAR
+        mode = self.font_lg.render(mode_text, True, mode_color)
+        self.screen.blit(mode, (200, 12))
+
         state_text = "ARMED" if self.armed else "DISARMED"
         state_color = ARMED if self.armed else DISARMED
         state = self.font_lg.render(state_text, True, state_color)
         self.screen.blit(state, (self.WIDTH - state.get_width() - 16, 12))
 
-        hint = self.font_sm.render("SPACE=arm/disarm TX   ESC=quit   16ch APM + all X-56 buttons via x56_buttons.json", True, DIM)
+        hint = self.font_sm.render(
+            "SPACE=arm TX  M or Mode btn=Regular/APM  ESC=quit",
+            True,
+            DIM,
+        )
         self.screen.blit(hint, (16, 42))
 
         if self.audio_device:
@@ -109,14 +123,15 @@ class ControlPanel:
 
         y0 = self.HEADER_H
         for i, name in enumerate(self.channel_names):
-            self._draw_bar(y0 + i * self.ROW_H, name, self.channels_us[i], self.armed)
+            active = self.armed and (self.link_mode == "apm" or i < 4)
+            self._draw_bar(y0 + i * self.ROW_H, name, self.channels_us[i], active)
 
         btn_y = self.HEIGHT - self.FOOTER_H + 8
         if self.active_buttons:
             txt = "Buttons: " + ", ".join(self.active_buttons[:8])
             if len(self.active_buttons) > 8:
                 txt += f" (+{len(self.active_buttons) - 8})"
-            lbl = self.font_sm.render(txt, True, BTN_ON)
+            lbl = self.font_sm.render(txt, True, BTN_ON if self.link_mode == "apm" else DIM)
         else:
             lbl = self.font_sm.render("Buttons: (none)", True, DIM)
         self.screen.blit(lbl, (16, btn_y))
@@ -127,9 +142,11 @@ class ControlPanel:
 
         pygame.display.flip()
 
-    def poll(self) -> tuple[bool, bool]:
+    def poll(self) -> tuple[bool, bool, bool]:
+        """Returns (should_quit, toggle_arm, toggle_link_mode)."""
         quit_req = False
         toggle_arm = False
+        toggle_mode = False
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 quit_req = True
@@ -138,9 +155,11 @@ class ControlPanel:
                     quit_req = True
                 elif event.key == pygame.K_SPACE:
                     toggle_arm = True
+                elif event.key == pygame.K_m:
+                    toggle_mode = True
         self.draw()
         self.clock.tick(self.FPS)
-        return quit_req, toggle_arm
+        return quit_req, toggle_arm, toggle_mode
 
     def close(self) -> None:
         pygame.display.quit()

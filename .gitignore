@@ -7,3 +7,13 @@ venv/
 *.egg-info/
 .pytest_cache/
 .mypy_cache/
+rc-audio-pi-bundle.zip
+rc-audio-pi-bundle.tar.gz
+
+secrets.ps1
+
+*.pem
+
+.wrangler/
+
+node_modules/
